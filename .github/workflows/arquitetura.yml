@@ -1,1 +1,18 @@
-
+name: Corrigir arquitetura
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  corrigir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          F=ProjectSettings/ProjectSettings.asset
+          grep -q "AndroidTargetArchitectures:" "$F"
+          sed -i 's/AndroidTargetArchitectures: [0-9]*/AndroidTargetArchitectures: 1/' "$F"
+          grep "AndroidTargetArchitectures:" "$F"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git commit -am "Seleciona ARMv7 para Android"
+          git push
