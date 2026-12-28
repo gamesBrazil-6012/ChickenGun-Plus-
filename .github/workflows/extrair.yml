@@ -1,1 +1,31 @@
-
+name: Extrair ZIP
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download assets-v1 --pattern "*.zip" --dir "$RUNNER_TEMP/zip"
+          ZIP=$(find "$RUNNER_TEMP/zip" -name "*.zip" -print -quit)
+          unzip -q "$ZIP" -d "$RUNNER_TEMP/p"
+          ASSETS=$(find "$RUNNER_TEMP/p" -type d -name Assets -not -path "*/__MACOSX/*" -print -quit)
+          test -n "$ASSETS"
+          ROOT=$(dirname "$ASSETS")
+          for d in Assets Packages ProjectSettings; do
+            if [ -d "$ROOT/$d" ]; then
+              mkdir -p "$d"
+              cp -a "$ROOT/$d/." "$d/"
+              git add "$d"
+            fi
+          done
+          BIG=$(find Assets -type f -size +99M)
+          if [ -n "$BIG" ]; then echo "Arquivos grandes demais: $BIG"; exit 1; fi
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git commit -m "Extrai projeto Unity"
+          git push
